@@ -279,6 +279,413 @@
 //   );
 // }
 
+// import React, { useEffect, useState } from "react";
+// import "./Admin.css";
+
+// const API = "https://flywebcreations-backend.onrender.com";
+
+// export default function Admin() {
+//   const [active, setActive] = useState("Overview");
+//   const [contacts, setContacts] = useState([]);
+//   const [careers, setCareers] = useState([]);
+//   const [landing, setLanding] = useState({ heading: "", subHeading: "" });
+//   const [services, setServices] = useState([]);
+//   const [reviews, setReviews] = useState([]);
+//   const [loading, setLoading] = useState(true);
+//   const [search, setSearch] = useState("");
+//   const [error, setError] = useState("");
+
+//   const token = localStorage.getItem("adminToken");
+
+//   const authFetch = async (url, options = {}) => {
+//     const res = await fetch(`${API}${url}`, {
+//       ...options,
+//       headers: {
+//         ...(options.body instanceof FormData ? {} : {
+//           "Content-Type": "application/json"
+//         }),
+//         Authorization: `Bearer ${token}`,
+//         ...options.headers
+//       }
+//     });
+
+//     if (res.status === 401 || res.status === 403) {
+//       localStorage.removeItem("adminToken");
+//       window.location.href = "/admin-login";
+//       throw new Error("Session expired. Please login again.");
+//     }
+
+//     return res;
+//   };
+
+//   useEffect(() => {
+//     if (!token) {
+//       window.location.href = "/admin-login";
+//       return;
+//     }
+
+//     const loadData = async () => {
+//       try {
+//         const urls = [
+//           "/api/contact",
+//           "/api/career",
+//           "/api/admin/content/landing",
+//           "/api/admin/content/services",
+//           "/api/admin/content/reviews"
+//         ];
+
+//         const responses = await Promise.all(
+//           urls.map(url => authFetch(url))
+//         );
+
+//         const data = await Promise.all(
+//           responses.map(async res => {
+//             if (!res.ok) throw new Error("Unable to load dashboard data.");
+//             return res.json();
+//           })
+//         );
+
+//         setContacts(Array.isArray(data[0]) ? data[0] : []);
+//         setCareers(Array.isArray(data[1]) ? data[1] : []);
+//         setLanding(data[2] || { heading: "", subHeading: "" });
+//         setServices(Array.isArray(data[3]) ? data[3] : []);
+//         setReviews(Array.isArray(data[4]) ? data[4] : []);
+//       } catch (err) {
+//         setError(err.message || "Failed to load dashboard.");
+//       } finally {
+//         setLoading(false);
+//       }
+//     };
+
+//     loadData();
+//   }, []);
+
+//   const logout = () => {
+//     localStorage.removeItem("adminToken");
+//     window.location.href = "/admin-login";
+//   };
+
+//   const saveLanding = async () => {
+//     try {
+//       const res = await authFetch("/api/admin/content/landing", {
+//         method: "PUT",
+//         body: JSON.stringify(landing)
+//       });
+//       if (!res.ok) throw new Error("Landing page update failed.");
+//       alert("Landing page updated!");
+//     } catch (err) {
+//       alert(err.message);
+//     }
+//   };
+
+//   const saveItem = async (type, item, index) => {
+//     const isService = type === "services";
+//     const list = isService ? services : reviews;
+//     const setList = isService ? setServices : setReviews;
+//     const base = `/api/admin/content/${type}`;
+//     const isNew = !item._id;
+
+//     try {
+//       const res = await authFetch(
+//         isNew ? base : `${base}/${item._id}`,
+//         {
+//           method: isNew ? "POST" : "PUT",
+//           body: JSON.stringify(item)
+//         }
+//       );
+
+//       if (!res.ok) throw new Error("Unable to save item.");
+
+//       const saved = await res.json();
+
+//       if (isNew && saved._id) {
+//         setList(list.map((entry, i) => i === index ? saved : entry));
+//       }
+
+//       alert("Saved successfully!");
+//     } catch (err) {
+//       alert(err.message);
+//     }
+//   };
+
+//   const deleteItem = async (type, id) => {
+//     if (!id) {
+//       const setList = type === "services" ? setServices : setReviews;
+//       const list = type === "services" ? services : reviews;
+//       setList(list.filter(item => item._id));
+//       return;
+//     }
+
+//     if (!window.confirm("Are you sure you want to delete this item?")) return;
+
+//     try {
+//       const res = await authFetch(
+//         `/api/admin/content/${type}/${id}`,
+//         { method: "DELETE" }
+//       );
+
+//       if (!res.ok) throw new Error("Delete failed.");
+
+//       if (type === "services") {
+//         setServices(services.filter(item => item._id !== id));
+//       } else {
+//         setReviews(reviews.filter(item => item._id !== id));
+//       }
+//     } catch (err) {
+//       alert(err.message);
+//     }
+//   };
+
+//   const updateItem = (type, index, field, value) => {
+//     const list = type === "services" ? [...services] : [...reviews];
+//     const setter = type === "services" ? setServices : setReviews;
+//     list[index] = { ...list[index], [field]: value };
+//     setter(list);
+//   };
+
+//   const menu = [
+//     { name: "Overview", icon: "⌂" },
+//     { name: "Contacts", icon: "✉" },
+//     { name: "Careers", icon: "♙" },
+//     { name: "Landing Page", icon: "▣" },
+//     { name: "Services", icon: "⚙" },
+//     { name: "Reviews", icon: "★" }
+//   ];
+
+//   const filtered = (items) => items.filter(item =>
+//     Object.values(item).some(value =>
+//       String(value ?? "").toLowerCase().includes(search.toLowerCase())
+//     )
+//   );
+
+//   if (loading) {
+//     return <div className="admin-loading">Loading dashboard...</div>;
+//   }
+
+//   return (
+//     <div className="admin-layout">
+//       <aside className="admin-sidebar">
+//         <div className="admin-brand">
+//           <div className="brand-symbol">F</div>
+//           <div>
+//             <h3>FlyWebCreations</h3>
+//             <span>ADMIN PANEL</span>
+//           </div>
+//         </div>
+
+//         <p className="sidebar-label">MAIN MENU</p>
+
+//         <nav>
+//           {menu.map(item => (
+//             <button
+//               key={item.name}
+//               className={active === item.name ? "nav-item active" : "nav-item"}
+//               onClick={() => {
+//                 setActive(item.name);
+//                 setSearch("");
+//               }}
+//             >
+//               <span>{item.icon}</span>
+//               {item.name}
+//             </button>
+//           ))}
+//         </nav>
+
+//         <div className="sidebar-bottom">
+//           <div className="admin-profile">
+//             <div className="profile-avatar">A</div>
+//             <div>
+//               <strong>Administrator</strong>
+//               <small>Super Admin</small>
+//             </div>
+//           </div>
+//           <button className="logout-btn" onClick={logout}>
+//             ↪ Logout
+//           </button>
+//         </div>
+//       </aside>
+
+//       <main className="admin-main">
+//         <header className="admin-header">
+//           <div>
+//             <span className="header-small">FLYWEBCREATIONS / ADMIN</span>
+//             <h2>{active}</h2>
+//           </div>
+//           <div className="admin-status">
+//             <span className="online-dot"></span> System Online
+//           </div>
+//         </header>
+
+//         {error && <div className="admin-error">{error}</div>}
+
+//         <div className="admin-content">
+//           {active === "Overview" && (
+//             <>
+//               <div className="welcome-card">
+//                 <div>
+//                   <span>WELCOME BACK</span>
+//                   <h2>Manage your business.</h2>
+//                   <p>Here's what's happening with your website today.</p>
+//                 </div>
+//                 <div className="welcome-icon">✦</div>
+//               </div>
+
+//               <div className="stats-grid">
+//                 {[
+//                   ["Total Contacts", contacts.length, "✉"],
+//                   ["Career Applications", careers.length, "♙"],
+//                   ["Our Services", services.length, "⚙"],
+//                   ["Client Reviews", reviews.length, "★"]
+//                 ].map(([label, value, icon]) => (
+//                   <div className="stat-card" key={label}>
+//                     <div className="stat-icon">{icon}</div>
+//                     <p>{label}</p>
+//                     <h2>{value}</h2>
+//                     <span>Available records</span>
+//                   </div>
+//                 ))}
+//               </div>
+
+//               <section className="panel">
+//                 <div className="panel-heading">
+//                   <div>
+//                     <h3>Recent Contact Enquiries</h3>
+//                     <p>Latest customer submissions</p>
+//                   </div>
+//                   <button className="text-btn" onClick={() => setActive("Contacts")}>
+//                     View All →
+//                   </button>
+//                 </div>
+//                 {contacts.slice(0, 5).map(c => (
+//                   <div className="recent-row" key={c._id}>
+//                     <div className="record-avatar">{c.name?.[0] || "C"}</div>
+//                     <div className="record-info">
+//                       <strong>{c.name}</strong>
+//                       <small>{c.email}</small>
+//                     </div>
+//                     <span className="record-tag">{c.service || "Enquiry"}</span>
+//                   </div>
+//                 ))}
+//                 {contacts.length === 0 && <p className="empty-state">No enquiries yet.</p>}
+//               </section>
+//             </>
+//           )}
+
+//           {active === "Contacts" && (
+//             <section className="panel">
+//               <div className="panel-heading">
+//                 <div>
+//                   <h3>Contact Submissions</h3>
+//                   <p>Manage customer enquiries</p>
+//                 </div>
+//                 <span className="count-pill">{contacts.length} Records</span>
+//               </div>
+//               <input className="admin-search" placeholder="Search contacts..." value={search} onChange={e => setSearch(e.target.value)} />
+//               {filtered(contacts).map(c => (
+//                 <div className="data-card" key={c._id}>
+//                   <h4>{c.name}</h4>
+//                   <p>{c.email} · {c.phone}</p>
+//                   <p>Company: {c.company || "—"}</p>
+//                   <p>Service: {c.service || "—"}</p>
+//                   <p>Message: {c.note || "—"}</p>
+//                 </div>
+//               ))}
+//               {filtered(contacts).length === 0 && <p className="empty-state">No contacts found.</p>}
+//             </section>
+//           )}
+
+//           {active === "Careers" && (
+//             <section className="panel">
+//               <div className="panel-heading">
+//                 <div>
+//                   <h3>Career Applications</h3>
+//                   <p>Review job applications and resumes</p>
+//                 </div>
+//                 <span className="count-pill">{careers.length} Records</span>
+//               </div>
+//               <input className="admin-search" placeholder="Search applications..." value={search} onChange={e => setSearch(e.target.value)} />
+//               {filtered(careers).map(c => (
+//                 <div className="data-card" key={c._id}>
+//                   <h4>{c.name}</h4>
+//                   <p>{c.email} · {c.phone}</p>
+//                   <p>Experience: {c.experience || "—"}</p>
+//                   <p>Skills: {c.skills || "—"}</p>
+//                   {c.resume ? (
+//                     <a className="download-btn" href={`${API}/uploads/${encodeURIComponent(c.resume)}`} target="_blank" rel="noreferrer">
+//                       ↓ Download Resume
+//                     </a>
+//                   ) : <p>No resume uploaded.</p>}
+//                 </div>
+//               ))}
+//               {filtered(careers).length === 0 && <p className="empty-state">No applications found.</p>}
+//             </section>
+//           )}
+
+//           {active === "Landing Page" && (
+//             <section className="panel">
+//               <h3>Landing Page Content</h3>
+//               <p>Update your website's main introduction.</p>
+//               <label>Main Heading</label>
+//               <input className="admin-input" value={landing.heading || ""} onChange={e => setLanding({ ...landing, heading: e.target.value })} />
+//               <label>Sub Heading</label>
+//               <textarea className="admin-input" rows="5" value={landing.subHeading || ""} onChange={e => setLanding({ ...landing, subHeading: e.target.value })} />
+//               <button className="primary-btn" onClick={saveLanding}>Save Changes</button>
+//             </section>
+//           )}
+
+//           {(active === "Services" || active === "Reviews") && (() => {
+//             const isService = active === "Services";
+//             const list = isService ? services : reviews;
+//             const type = isService ? "services" : "reviews";
+
+//             return (
+//               <section className="panel">
+//                 <div className="panel-heading">
+//                   <div>
+//                     <h3>{active} Management</h3>
+//                     <p>Add, edit and manage website {active.toLowerCase()}.</p>
+//                   </div>
+//                   <button className="primary-btn" onClick={() =>
+//                     isService
+//                       ? setServices([...services, { title: "", desc: "" }])
+//                       : setReviews([...reviews, { name: "", feedback: "" }])
+//                   }>+ Add New</button>
+//                 </div>
+
+//                 {list.map((item, i) => (
+//                   <div className="editor-card" key={item._id || `new-${i}`}>
+//                     <label>{isService ? "Service Title" : "Client Name"}</label>
+//                     <input className="admin-input"
+//                       value={isService ? item.title || "" : item.name || ""}
+//                       onChange={e => updateItem(type, i, isService ? "title" : "name", e.target.value)}
+//                     />
+//                     <label>{isService ? "Description" : "Client Feedback"}</label>
+//                     <textarea className="admin-input" rows="3"
+//                       value={isService ? item.desc || "" : item.feedback || ""}
+//                       onChange={e => updateItem(type, i, isService ? "desc" : "feedback", e.target.value)}
+//                     />
+//                     <div className="editor-actions">
+//                       <button className="primary-btn" onClick={() => saveItem(type, item, i)}>Save</button>
+//                       <button className="delete-btn" onClick={() => deleteItem(type, item._id)}>Delete</button>
+//                     </div>
+//                   </div>
+//                 ))}
+//                 {list.length === 0 && <p className="empty-state">No {active.toLowerCase()} added yet.</p>}
+//               </section>
+//             );
+//           })()}
+//         </div>
+
+//         <footer className="admin-footer">
+//           © {new Date().getFullYear()} FlyWebCreations. All rights reserved.
+//         </footer>
+//       </main>
+//     </div>
+//   );
+// }
+
+
+
 import React, { useEffect, useState } from "react";
 import "./Admin.css";
 
@@ -288,24 +695,19 @@ export default function Admin() {
   const [active, setActive] = useState("Overview");
   const [contacts, setContacts] = useState([]);
   const [careers, setCareers] = useState([]);
-  const [landing, setLanding] = useState({ heading: "", subHeading: "" });
-  const [services, setServices] = useState([]);
-  const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
 
   const token = localStorage.getItem("adminToken");
 
-  const authFetch = async (url, options = {}) => {
+  const authFetch = async (url) => {
     const res = await fetch(`${API}${url}`, {
-      ...options,
+      method: "GET",
+      cache: "no-store",
       headers: {
-        ...(options.body instanceof FormData ? {} : {
-          "Content-Type": "application/json"
-        }),
         Authorization: `Bearer ${token}`,
-        ...options.headers
+        "Content-Type": "application/json"
       }
     });
 
@@ -315,7 +717,11 @@ export default function Admin() {
       throw new Error("Session expired. Please login again.");
     }
 
-    return res;
+    if (!res.ok) {
+      throw new Error(`Unable to load ${url}. Status: ${res.status}`);
+    }
+
+    return res.json();
   };
 
   useEffect(() => {
@@ -326,30 +732,13 @@ export default function Admin() {
 
     const loadData = async () => {
       try {
-        const urls = [
-          "/api/contact",
-          "/api/career",
-          "/api/admin/content/landing",
-          "/api/admin/content/services",
-          "/api/admin/content/reviews"
-        ];
+        const [contactData, careerData] = await Promise.all([
+          authFetch("/api/contact"),
+          authFetch("/api/career")
+        ]);
 
-        const responses = await Promise.all(
-          urls.map(url => authFetch(url))
-        );
-
-        const data = await Promise.all(
-          responses.map(async res => {
-            if (!res.ok) throw new Error("Unable to load dashboard data.");
-            return res.json();
-          })
-        );
-
-        setContacts(Array.isArray(data[0]) ? data[0] : []);
-        setCareers(Array.isArray(data[1]) ? data[1] : []);
-        setLanding(data[2] || { heading: "", subHeading: "" });
-        setServices(Array.isArray(data[3]) ? data[3] : []);
-        setReviews(Array.isArray(data[4]) ? data[4] : []);
+        setContacts(Array.isArray(contactData) ? contactData : []);
+        setCareers(Array.isArray(careerData) ? careerData : []);
       } catch (err) {
         setError(err.message || "Failed to load dashboard.");
       } finally {
@@ -365,98 +754,18 @@ export default function Admin() {
     window.location.href = "/admin-login";
   };
 
-  const saveLanding = async () => {
-    try {
-      const res = await authFetch("/api/admin/content/landing", {
-        method: "PUT",
-        body: JSON.stringify(landing)
-      });
-      if (!res.ok) throw new Error("Landing page update failed.");
-      alert("Landing page updated!");
-    } catch (err) {
-      alert(err.message);
-    }
-  };
-
-  const saveItem = async (type, item, index) => {
-    const isService = type === "services";
-    const list = isService ? services : reviews;
-    const setList = isService ? setServices : setReviews;
-    const base = `/api/admin/content/${type}`;
-    const isNew = !item._id;
-
-    try {
-      const res = await authFetch(
-        isNew ? base : `${base}/${item._id}`,
-        {
-          method: isNew ? "POST" : "PUT",
-          body: JSON.stringify(item)
-        }
-      );
-
-      if (!res.ok) throw new Error("Unable to save item.");
-
-      const saved = await res.json();
-
-      if (isNew && saved._id) {
-        setList(list.map((entry, i) => i === index ? saved : entry));
-      }
-
-      alert("Saved successfully!");
-    } catch (err) {
-      alert(err.message);
-    }
-  };
-
-  const deleteItem = async (type, id) => {
-    if (!id) {
-      const setList = type === "services" ? setServices : setReviews;
-      const list = type === "services" ? services : reviews;
-      setList(list.filter(item => item._id));
-      return;
-    }
-
-    if (!window.confirm("Are you sure you want to delete this item?")) return;
-
-    try {
-      const res = await authFetch(
-        `/api/admin/content/${type}/${id}`,
-        { method: "DELETE" }
-      );
-
-      if (!res.ok) throw new Error("Delete failed.");
-
-      if (type === "services") {
-        setServices(services.filter(item => item._id !== id));
-      } else {
-        setReviews(reviews.filter(item => item._id !== id));
-      }
-    } catch (err) {
-      alert(err.message);
-    }
-  };
-
-  const updateItem = (type, index, field, value) => {
-    const list = type === "services" ? [...services] : [...reviews];
-    const setter = type === "services" ? setServices : setReviews;
-    list[index] = { ...list[index], [field]: value };
-    setter(list);
-  };
-
   const menu = [
     { name: "Overview", icon: "⌂" },
     { name: "Contacts", icon: "✉" },
-    { name: "Careers", icon: "♙" },
-    { name: "Landing Page", icon: "▣" },
-    { name: "Services", icon: "⚙" },
-    { name: "Reviews", icon: "★" }
+    { name: "Careers", icon: "♙" }
   ];
 
-  const filtered = (items) => items.filter(item =>
-    Object.values(item).some(value =>
-      String(value ?? "").toLowerCase().includes(search.toLowerCase())
-    )
-  );
+  const filtered = (items) =>
+    items.filter(item =>
+      Object.values(item).some(value =>
+        String(value ?? "").toLowerCase().includes(search.toLowerCase())
+      )
+    );
 
   if (loading) {
     return <div className="admin-loading">Loading dashboard...</div>;
@@ -479,7 +788,11 @@ export default function Admin() {
           {menu.map(item => (
             <button
               key={item.name}
-              className={active === item.name ? "nav-item active" : "nav-item"}
+              className={
+                active === item.name
+                  ? "nav-item active"
+                  : "nav-item"
+              }
               onClick={() => {
                 setActive(item.name);
                 setSearch("");
@@ -499,6 +812,7 @@ export default function Admin() {
               <small>Super Admin</small>
             </div>
           </div>
+
           <button className="logout-btn" onClick={logout}>
             ↪ Logout
           </button>
@@ -508,24 +822,34 @@ export default function Admin() {
       <main className="admin-main">
         <header className="admin-header">
           <div>
-            <span className="header-small">FLYWEBCREATIONS / ADMIN</span>
+            <span className="header-small">
+              FLYWEBCREATIONS / ADMIN
+            </span>
             <h2>{active}</h2>
           </div>
+
           <div className="admin-status">
-            <span className="online-dot"></span> System Online
+            <span className="online-dot"></span>
+            System Online
           </div>
         </header>
 
-        {error && <div className="admin-error">{error}</div>}
+        {error && (
+          <div className="admin-error">{error}</div>
+        )}
 
         <div className="admin-content">
+
+          {/* OVERVIEW */}
           {active === "Overview" && (
             <>
               <div className="welcome-card">
                 <div>
                   <span>WELCOME BACK</span>
                   <h2>Manage your business.</h2>
-                  <p>Here's what's happening with your website today.</p>
+                  <p>
+                    Here's what's happening with your website today.
+                  </p>
                 </div>
                 <div className="welcome-icon">✦</div>
               </div>
@@ -533,9 +857,7 @@ export default function Admin() {
               <div className="stats-grid">
                 {[
                   ["Total Contacts", contacts.length, "✉"],
-                  ["Career Applications", careers.length, "♙"],
-                  ["Our Services", services.length, "⚙"],
-                  ["Client Reviews", reviews.length, "★"]
+                  ["Career Applications", careers.length, "♙"]
                 ].map(([label, value, icon]) => (
                   <div className="stat-card" key={label}>
                     <div className="stat-icon">{icon}</div>
@@ -552,25 +874,40 @@ export default function Admin() {
                     <h3>Recent Contact Enquiries</h3>
                     <p>Latest customer submissions</p>
                   </div>
-                  <button className="text-btn" onClick={() => setActive("Contacts")}>
+
+                  <button
+                    className="text-btn"
+                    onClick={() => setActive("Contacts")}
+                  >
                     View All →
                   </button>
                 </div>
+
                 {contacts.slice(0, 5).map(c => (
                   <div className="recent-row" key={c._id}>
-                    <div className="record-avatar">{c.name?.[0] || "C"}</div>
+                    <div className="record-avatar">
+                      {c.name?.[0] || "C"}
+                    </div>
                     <div className="record-info">
                       <strong>{c.name}</strong>
                       <small>{c.email}</small>
                     </div>
-                    <span className="record-tag">{c.service || "Enquiry"}</span>
+                    <span className="record-tag">
+                      {c.service || "Enquiry"}
+                    </span>
                   </div>
                 ))}
-                {contacts.length === 0 && <p className="empty-state">No enquiries yet.</p>}
+
+                {contacts.length === 0 && (
+                  <p className="empty-state">
+                    No enquiries yet.
+                  </p>
+                )}
               </section>
             </>
           )}
 
+          {/* CONTACTS */}
           {active === "Contacts" && (
             <section className="panel">
               <div className="panel-heading">
@@ -578,9 +915,18 @@ export default function Admin() {
                   <h3>Contact Submissions</h3>
                   <p>Manage customer enquiries</p>
                 </div>
-                <span className="count-pill">{contacts.length} Records</span>
+                <span className="count-pill">
+                  {contacts.length} Records
+                </span>
               </div>
-              <input className="admin-search" placeholder="Search contacts..." value={search} onChange={e => setSearch(e.target.value)} />
+
+              <input
+                className="admin-search"
+                placeholder="Search contacts..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+
               {filtered(contacts).map(c => (
                 <div className="data-card" key={c._id}>
                   <h4>{c.name}</h4>
@@ -590,10 +936,16 @@ export default function Admin() {
                   <p>Message: {c.note || "—"}</p>
                 </div>
               ))}
-              {filtered(contacts).length === 0 && <p className="empty-state">No contacts found.</p>}
+
+              {filtered(contacts).length === 0 && (
+                <p className="empty-state">
+                  No contacts found.
+                </p>
+              )}
             </section>
           )}
 
+          {/* CAREERS */}
           {active === "Careers" && (
             <section className="panel">
               <div className="panel-heading">
@@ -601,85 +953,59 @@ export default function Admin() {
                   <h3>Career Applications</h3>
                   <p>Review job applications and resumes</p>
                 </div>
-                <span className="count-pill">{careers.length} Records</span>
+                <span className="count-pill">
+                  {careers.length} Records
+                </span>
               </div>
-              <input className="admin-search" placeholder="Search applications..." value={search} onChange={e => setSearch(e.target.value)} />
+
+              <input
+                className="admin-search"
+                placeholder="Search applications..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+
               {filtered(careers).map(c => (
                 <div className="data-card" key={c._id}>
                   <h4>{c.name}</h4>
                   <p>{c.email} · {c.phone}</p>
                   <p>Experience: {c.experience || "—"}</p>
+                  <p>Company: {c.company || "—"}</p>
+                  <p>Designation: {c.designation || "—"}</p>
                   <p>Skills: {c.skills || "—"}</p>
+                  <p>Notice Period: {c.noticePeriod || "—"}</p>
+
                   {c.resume ? (
-                    <a className="download-btn" href={`${API}/uploads/${encodeURIComponent(c.resume)}`} target="_blank" rel="noreferrer">
+                    <a
+                      className="download-btn"
+                      href={`${API}/uploads/${encodeURIComponent(c.resume)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       ↓ Download Resume
                     </a>
-                  ) : <p>No resume uploaded.</p>}
+                  ) : (
+                    <p>No resume uploaded.</p>
+                  )}
                 </div>
               ))}
-              {filtered(careers).length === 0 && <p className="empty-state">No applications found.</p>}
+
+              {filtered(careers).length === 0 && (
+                <p className="empty-state">
+                  No applications found.
+                </p>
+              )}
             </section>
           )}
 
-          {active === "Landing Page" && (
-            <section className="panel">
-              <h3>Landing Page Content</h3>
-              <p>Update your website's main introduction.</p>
-              <label>Main Heading</label>
-              <input className="admin-input" value={landing.heading || ""} onChange={e => setLanding({ ...landing, heading: e.target.value })} />
-              <label>Sub Heading</label>
-              <textarea className="admin-input" rows="5" value={landing.subHeading || ""} onChange={e => setLanding({ ...landing, subHeading: e.target.value })} />
-              <button className="primary-btn" onClick={saveLanding}>Save Changes</button>
-            </section>
-          )}
-
-          {(active === "Services" || active === "Reviews") && (() => {
-            const isService = active === "Services";
-            const list = isService ? services : reviews;
-            const type = isService ? "services" : "reviews";
-
-            return (
-              <section className="panel">
-                <div className="panel-heading">
-                  <div>
-                    <h3>{active} Management</h3>
-                    <p>Add, edit and manage website {active.toLowerCase()}.</p>
-                  </div>
-                  <button className="primary-btn" onClick={() =>
-                    isService
-                      ? setServices([...services, { title: "", desc: "" }])
-                      : setReviews([...reviews, { name: "", feedback: "" }])
-                  }>+ Add New</button>
-                </div>
-
-                {list.map((item, i) => (
-                  <div className="editor-card" key={item._id || `new-${i}`}>
-                    <label>{isService ? "Service Title" : "Client Name"}</label>
-                    <input className="admin-input"
-                      value={isService ? item.title || "" : item.name || ""}
-                      onChange={e => updateItem(type, i, isService ? "title" : "name", e.target.value)}
-                    />
-                    <label>{isService ? "Description" : "Client Feedback"}</label>
-                    <textarea className="admin-input" rows="3"
-                      value={isService ? item.desc || "" : item.feedback || ""}
-                      onChange={e => updateItem(type, i, isService ? "desc" : "feedback", e.target.value)}
-                    />
-                    <div className="editor-actions">
-                      <button className="primary-btn" onClick={() => saveItem(type, item, i)}>Save</button>
-                      <button className="delete-btn" onClick={() => deleteItem(type, item._id)}>Delete</button>
-                    </div>
-                  </div>
-                ))}
-                {list.length === 0 && <p className="empty-state">No {active.toLowerCase()} added yet.</p>}
-              </section>
-            );
-          })()}
         </div>
 
         <footer className="admin-footer">
-          © {new Date().getFullYear()} FlyWebCreations. All rights reserved.
+          © {new Date().getFullYear()} FlyWebCreations.
+          All rights reserved.
         </footer>
       </main>
     </div>
   );
 }
+
