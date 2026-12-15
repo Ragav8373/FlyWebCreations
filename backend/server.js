@@ -6,6 +6,7 @@ const connectDB = require("./config/db");
 // Routes
 const contactRoutes = require("./routes/contactRoutes");
 const careerRoutes = require("./routes/careerRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 
 dotenv.config();
@@ -19,6 +20,7 @@ app.use("/uploads", express.static("uploads"));
 
 app.use("/api/contact", contactRoutes);
 app.use("/api/career", careerRoutes);
+app.use("/api/admin", adminRoutes);
 
 
 const PORT = process.env.PORT || 5000;
