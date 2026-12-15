@@ -4,6 +4,9 @@ const multer = require('multer');
 const path = require('path');
 const { submitCareerForm } = require('../controllers/careerController');
 
+const { getCareers } = require('../controllers/careerController');
+const adminAuth = require('../middleware/adminAuth');
+
 // Multer setup
 const storage = multer.diskStorage({
   destination: function(req, file, cb) {
@@ -19,4 +22,5 @@ const upload = multer({ storage: storage });
 
 router.post('/', upload.single('resume'), submitCareerForm);
 
+router.get('/', adminAuth, getCareers);
 module.exports = router;
