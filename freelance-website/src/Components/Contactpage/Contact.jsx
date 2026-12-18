@@ -212,7 +212,7 @@ export default function Contact() {
                 <option value="Branding & Logo Design">Branding & Logo Design</option>
                 <option value="Digital Marketing">Digital Marketing</option>
                 <option value="API Development">API Development</option>
-                <option value="Mobile App Development">Other services</option>
+                <option value="Other services">Other services</option>
               </Form.Select>
               <Form.Control.Feedback type="invalid">
                 {errors.service}
